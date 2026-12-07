@@ -1,0 +1,12 @@
+{
+  "agents": [
+    {
+      "name": "Harbor Books assistant (starter example: replace before hosting)",
+      "description": "Answers questions about a made-up bookshop from its published facts.",
+      "endpoint": "https://your-host.example/harbor_books",
+      "protocol": "nsweb",
+      "homepage": "https://your-host.example/",
+      "tags": ["starter"]
+    }
+  ]
+}

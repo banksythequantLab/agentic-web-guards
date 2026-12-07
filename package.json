@@ -1,0 +1,16 @@
+{
+  "name": "agentic-web-guards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Code-level guards for agentic websites: word-for-word relay, link guard, routing in code, facts-first, Agent Phonebook reporter.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "setup": "node scripts/setup.mjs",
+    "demo": "node scripts/demo.mjs"
+  }
+}

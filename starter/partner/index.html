@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pier Cycle Repair (starter example)</title>
+<style>body { margin: 0 auto; max-width: 760px; padding: 24px 16px; font: 16px/1.55 system-ui, sans-serif; }</style>
+</head>
+<body>
+<h1>Pier Cycle Repair</h1>
+<p>A made-up bike repair shop. It is the partner site in the kit's demo: Harbor Books' assistant asks this site's agent network, <code>pier_cycle</code>, about repairs.</p>
+<ul id="fact-list"></ul>
+<script type="module">
+  import { ShopData } from "./js/shop-data.js";
+  const list = document.querySelector("#fact-list");
+  const lines = [ShopData.FACTS.hours, ...ShopData.FACTS.prices.map((row) => `${row.job}: ${row.price}`), `Book: ${ShopData.FACTS.booking}`];
+  for (const line of lines) { const item = document.createElement("li"); item.textContent = line; list.append(item); }
+</script>
+</body>
+</html>

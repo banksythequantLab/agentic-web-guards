@@ -1,0 +1,14 @@
+node_modules/
+.upstream/
+.upstream-skill
+# Written by "npm run setup": the challenge's runtime and mount files, copies of the kit, built files.
+starter/*/runtime/
+starter/site/site.js
+starter/site/assistant.css
+starter/site/kit/
+starter/site/functions/
+starter/*/*.network.json
+starter/*/agent-mcp.json
+starter/*/.well-known/nsdeploy*.json
+starter/*/bridge/action-bridge.html
+starter/*/bridge/agent-manifest.json

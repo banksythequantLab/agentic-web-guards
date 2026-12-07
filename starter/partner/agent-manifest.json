@@ -1,0 +1,76 @@
+{
+  "brand": "Pier Cycle Repair Assistant",
+  "networks": [
+    {
+      "name": "pier_cycle",
+      "front_man": "repair_desk",
+      "hocon": "./pier_cycle.network.json",
+      "description": "Answers questions about Pier Cycle Repair, a made-up bike repair shop, from the shop's published facts.",
+      "tags": [
+        "agentified-website",
+        "starter"
+      ],
+      "sample_queries": [
+        "What does a puncture repair cost?",
+        "When are you open?",
+        "Do you sell books?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8790/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "pier_cycle",
+    "front_man": "repair_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#14532d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "pier_cycle",
+        "front_man": "repair_desk",
+        "aliases": [
+          "pier_cycle",
+          "repair_desk"
+        ],
+        "url": "pier_cycle"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_shop_facts"
+    ]
+  }
+}

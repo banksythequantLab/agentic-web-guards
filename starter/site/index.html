@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Books (starter example)</title>
+<link rel="stylesheet" href="assistant.css">
+<style>
+  body { margin: 0 auto; max-width: 980px; padding: 24px 16px; font: 16px/1.55 system-ui, sans-serif; color: #111827; }
+  .note { color: #4b5563; font-size: 14.5px; }
+  #kit-state { font-weight: 600; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Harbor Books</h1>
+  <p class="note">A made-up bookshop. This page is the starter site of the kit: replace the shop with your own site.</p>
+</header>
+<main>
+  <section id="facts">
+    <h2>The shop</h2>
+    <ul id="fact-list"></ul>
+  </section>
+
+  <section id="try">
+    <h2>Try these</h2>
+    <p id="kit-state" role="status"></p>
+    <ol>
+      <li><em>Do you sell gift cards?</em> The demo model skips the facts and retypes the link wrongly.</li>
+      <li><em>Are you open on Monday?</em> The demo model answers from memory and leaves out the disclaimer.</li>
+      <li><em>Can someone fix a puncture on my bike?</em> The demo model says it will pass the request on, never calls the partner, and then rewrites the partner's reply.</li>
+    </ol>
+  </section>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Harbor Books</h2>
+    <p>The assistant answers from this page's facts and can ask Pier Cycle Repair, another made-up site, about bike repairs.</p>
+    <p class="assistant-note">In the demo your messages go to a scripted stand-in model on this computer. With a real model they go to the provider you choose in the settings below.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</main>
+<script type="module">
+  import { SiteData } from "./js/site-data.js";
+  const list = document.querySelector("#fact-list");
+  for (const key of ["hours", "address", "giftCard", "returns", "notOffered"]) {
+    const item = document.createElement("li");
+    item.textContent = SiteData.FACTS[key];
+    list.append(item);
+  }
+</script>
+<script type="module" src="kit-load.js"></script>
+<script type="module" src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{
+  "brand": "Harbor Books Assistant",
+  "networks": [
+    {
+      "name": "harbor_books",
+      "front_man": "front_desk",
+      "hocon": "./harbor_books.network.json",
+      "description": "Answers questions about Harbor Books, a made-up bookshop, from the shop's published facts, and asks Pier Cycle Repair about bike repairs.",
+      "tags": [
+        "agentified-website",
+        "starter"
+      ],
+      "sample_queries": [
+        "Do you sell gift cards?",
+        "Are you open on Monday?",
+        "Can someone fix a puncture on my bike?",
+        "Can you ship a book to France?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:8790/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "harbor_books",
+    "front_man": "front_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1e3a5f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "harbor_books",
+        "front_man": "front_desk",
+        "aliases": [
+          "harbor_books",
+          "front_desk"
+        ],
+        "url": "harbor_books"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_site_facts"
+    ]
+  }
+}

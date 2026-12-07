@@ -1,0 +1,30 @@
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/harbor_books.network.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/links.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/agent-mcp.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: private, no-store
+/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
+/bridge/*
+  Cache-Control: private, no-store
+/kit/*
+  Cache-Control: private, no-store
+/js/*
+  Cache-Control: private, no-store
+/kit-load.js
+  Cache-Control: private, no-store
+/site-actions.js
+  Cache-Control: private, no-store

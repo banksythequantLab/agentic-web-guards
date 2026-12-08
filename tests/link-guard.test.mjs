@@ -58,3 +58,49 @@ test("install leaves a tool-calling step alone", async () => {
   const out = await f.chat({ messages, reply: { content: "thinking https://nowhere.test/a", toolCalls: [{ id: "x" }] } });
   assert.ok(out.content.includes("nowhere.test"));
 });
+
+// verify(): links to the site's own pages that the model was not given. The broken link is the
+// real one from the live firm site on 2026-12-07 (qwen4:35b-a3b added a second "sdny-").
+const FIRM = "https://agent.28usc1782.com";
+const firmGiven = new Set([`${FIRM}/guide`, `${FIRM}/learn/section-1782-new-york-sdny-edny`, `${FIRM}/learn/section-1782-intel-factors`, `${FIRM}/us-discovery-india-litigation.html`]);
+const pages = new Map([[`${FIRM}/learn/section-1782-new-york-sdny-edny`, 200], [`${FIRM}/us-discovery-uk-litigation.html`, 200], [`${FIRM}/about.html`, 200]]);
+const site = (asked = []) => async (url, init) => { asked.push([url, init?.method]); return { status: pages.get(url) || 404 }; };
+
+test("verify: a broken own-site link five characters off is replaced by the given page", async () => {
+  const asked = [];
+  const r = await LinkGuard.verify(`See [the New York guide](${FIRM}/learn/section-1782-new-york-sdny-sdny-edny).`, firmGiven, FIRM, site(asked));
+  assert.equal(r.text, `See [the New York guide](${FIRM}/learn/section-1782-new-york-sdny-edny).`);
+  assert.equal(r.fixed.length, 1); assert.deepEqual(asked, [[`${FIRM}/learn/section-1782-new-york-sdny-sdny-edny`, "HEAD"]]);
+});
+test("verify: a real page the model was not given is kept, even when it is close to a given one", async () => {
+  const r = await LinkGuard.verify(`UK: ${FIRM}/us-discovery-uk-litigation.html and ${FIRM}/about.html`, firmGiven, FIRM, site());
+  assert.ok(r.text.includes("uk-litigation") && r.text.includes("about.html")); assert.equal(r.fixed.length + r.removed.length, 0);
+});
+test("verify: a broken link with no clearly closest given link is removed", async () => {
+  const r = await LinkGuard.verify(`Try ${FIRM}/pricing-plans-2027.`, firmGiven, FIRM, site());
+  assert.equal(r.text, `Try ${LinkGuard.REMOVED}.`); assert.equal(r.removed.length, 1);
+});
+test("verify: given links and other sites' links are never fetched", async () => {
+  const asked = [];
+  const r = await LinkGuard.verify(`${FIRM}/guide and https://agent.leatherlawoffice.com/nowhere`, firmGiven, FIRM, site(asked));
+  assert.equal(asked.length, 0); assert.equal(r.text, `${FIRM}/guide and https://agent.leatherlawoffice.com/nowhere`);
+});
+test("verify: a failed check leaves the answer alone", async () => {
+  const r = await LinkGuard.verify(`${FIRM}/learn/section-1782-new-york-sdny-sdny-edny`, firmGiven, FIRM, async () => { throw new Error("offline"); });
+  assert.equal(r.text, `${FIRM}/learn/section-1782-new-york-sdny-sdny-edny`);
+});
+test("verify: a server error is not treated as a missing page", async () => {
+  const r = await LinkGuard.verify(`${FIRM}/learn/x`, firmGiven, FIRM, async () => ({ status: 503 }));
+  assert.equal(r.removed.length + r.fixed.length, 0);
+});
+test("install: the own-site check runs on a final answer and is noted", async () => {
+  class Site { constructor() { this.notes = []; this.trace = { note: (k) => this.notes.push(k) }; } async chat(o) { return o.reply; } }
+  LinkGuard.install(Site);
+  const realFetch = globalThis.fetch; globalThis.fetch = site();
+  globalThis.location = { origin: FIRM };
+  try {
+    const s = new Site();
+    const out = await s.chat({ messages: [{ role: "tool", content: `read ${FIRM}/learn/section-1782-new-york-sdny-edny` }], reply: { content: `Guide: ${FIRM}/learn/section-1782-new-york-sdny-sdny-edny`, toolCalls: [] } });
+    assert.equal(out.content, `Guide: ${FIRM}/learn/section-1782-new-york-sdny-edny`); assert.deepEqual(s.notes, ["link_guard_checked"]);
+  } finally { globalThis.fetch = realFetch; delete globalThis.location; }
+});

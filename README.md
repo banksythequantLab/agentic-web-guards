@@ -8,7 +8,7 @@ It is built for sites made with the `agentify-website` skill of the [Open Agenti
 
 | Guard | What the model did on live sites | What the code does |
 |---|---|---|
-| **Link guard** | Retyped 2 of 7 checkout links with a wrong last character in 1 of 6 runs | A link one or two characters away from exactly one link the model was given is replaced by it. A link to a site the model was never given is removed. |
+| **Link guard** | Retyped 2 of 7 checkout links with a wrong last character in 1 of 6 runs; wrote a guide link with an extra `sdny-` (a 404) | A link one or two characters away from exactly one link the model was given is replaced by it. A link to a site the model was never given is removed. A link to the site's own pages that the model was not given is checked with the site: a 404 is replaced by the closest given link, or removed. |
 | **Facts-first** | Answered about the firm without reading the site's facts in 1 of 3 calls from another site | Runs the site's read action before the first answer and hands the model the result, as if it had called the tool. |
 | **Word-for-word relay** | Rewrote a partner's answers (1 to 5 of about 10 sentences kept) and dropped all 3 source links in 1 of 5 runs | When exactly one partner answered, the answer becomes the partner's text, unchanged, plus one line saying where it came from. |
 | **Routing in code** | Ended the turn without calling the partner on 3 of 3 questions that belonged to it | When the visitor's words fit exactly one partner, the skipped call is made. The visitor is still asked before the partner is contacted. |
@@ -110,13 +110,17 @@ A connection counts as confirmed only when both sites report the same call. On a
 
 | Check | Result | How to run it |
 |---|---|---|
-| Unit tests | 82 pass | `npm test` |
+| Unit tests | 89 pass | `npm test` |
 | The demo in headless Chrome, through the real runtime | 7 pass | `node tests/e2e/demo.e2e.mjs` (needs Playwright and Chrome) |
 | Live, with a real model | See below | |
 
 The unit tests use the real failing strings from the live sites. The browser check uses the scripted stand-in, so it shows that each guard fires in the real runtime. It does not show how often a real model needs it.
 
-Live use. These guards run on four sites as separate files: [agents.banksyai.com](https://agents.banksyai.com), [agent.28usc1782.com](https://agent.28usc1782.com), [agent.leatherlawoffice.com](https://agent.leatherlawoffice.com) and [lex.banksyai.com](https://lex.banksyai.com). `kit/agent-kit.js` is those files merged into one, and the merged file itself has not yet run on a live site with a real model. On the live sites, with an open-weights model (`qwen3.6:35b-a3b`):
+Live use. These guards run on four sites as separate files: [agents.banksyai.com](https://agents.banksyai.com), [agent.28usc1782.com](https://agent.28usc1782.com), [agent.leatherlawoffice.com](https://agent.leatherlawoffice.com) and [lex.banksyai.com](https://lex.banksyai.com). `kit/agent-kit.js` is those files merged into one.
+
+The merged file with a real model: on December 7, on the live agent.28usc1782.com with `qwen4:35b-a3b`, the kit was loaded in place of the site's own guard files in a test browser (visitors were not affected), with the site's own settings. 4 complete turns: facts-first fired in 4 of 4; the directory's reply was passed on word for word in 2 of 2 hand-offs; the wording swap ("a possible fit") and the voicemail line fired once each; the disclaimer was added when missing. In 1 of the 2 hand-offs the model's own summary was kept above the partner's text (the relay keeps the agent's answer when it counts the agent's own work that turn). One answer carried a broken link to the site's own guide, five characters off: that is why the own-site check above was added. It was then checked inside the live page, not in a further chat turn. Two more turns failed because the model server dropped out for a few seconds, unrelated to the kit.
+
+The separate files on the live sites, with an open-weights model (`qwen3.6:35b-a3b`):
 
 - relay: 7 of 7 partner replies passed on word for word after the fix, in the first sample;
 - routing in code: 5 of 5 questions reached the right partner (4 routed in code, 1 by the model);
@@ -124,12 +128,12 @@ Live use. These guards run on four sites as separate files: [agents.banksyai.com
 - link guard: 8 of 8 runs had all 7 links right without it firing; one wrong link, induced on purpose, was restored;
 - phonebook: a call between two sites showed as one confirmed connection.
 
-Not seen live: `wording` swaps and `appends` (unit tests only). These are samples of 5 to 12 questions, not a benchmark.
+These are samples of 4 to 12 questions, not a benchmark.
 
 ## Limits
 
 - The guards run only on pages that load them. A site that runs your network in its own page gets the model's wording.
-- The link guard cannot tell whether a correctly copied link is the right one for its sentence. A wrong link equally close to two given links is left alone.
+- The link guard cannot tell whether a correctly copied link is the right one for its sentence. A wrong link equally close to two given links is left alone. The own-site check only looks at the site's own address and adds up to 4 seconds to an answer that has such a link; a link to another site that is wrong but not one or two characters off a given link is removed, not checked.
 - The relay acts only when exactly one partner answered. Two partner replies are left to the model.
 - Routing in code is as good as your `cue` tests. Write them narrow.
 - Facts-first reads on the first turn of a conversation only. Later turns are left to the model.

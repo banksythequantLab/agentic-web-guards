@@ -48,9 +48,8 @@ export class LinkGuard {
     return known;
   }
 
-  /** Edit distance between two strings, or MAX_EDITS + 1 once it is clearly larger. */
-  static distance(a, b) {
-    const cap = LinkGuard.MAX_EDITS;
+  /** Edit distance between two strings, or cap + 1 once it is clearly larger. */
+  static distance(a, b, cap = LinkGuard.MAX_EDITS) {
     if (Math.abs(a.length - b.length) > cap) return cap + 1;
     let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -110,7 +109,72 @@ export class LinkGuard {
     return { text: out, fixed, removed };
   }
 
-  /** Makes every final answer from this model client pass through repair(). Trace note: link_guard. */
+  // A link to this site's own pages that the model was not given is checked with the site itself.
+  // Only a page the site answers 404 or 410 for is touched, so a real page the model knew of stays.
+  static BROKEN = [404, 410];
+  static CHECK_MS = 4000;
+  static NEAR_SHARE = 0.15; // a broken link is replaced only by a given link at most this share of its length away
+
+  /** The given link a broken one was most likely copied from, or null when none is clearly closest. */
+  static nearest(link, known) {
+    const host = LinkGuard.hostOf(link);
+    const cap = Math.max(LinkGuard.MAX_EDITS, Math.ceil(link.length * LinkGuard.NEAR_SHARE));
+    let best = null, least = cap + 1, tied = false;
+    for (const candidate of known) {
+      if (LinkGuard.hostOf(candidate) !== host) continue;
+      const d = LinkGuard.distance(link, candidate, cap);
+      if (d < least) { best = candidate; least = d; tied = false; }
+      else if (d === least) tied = true;
+    }
+    return best && least <= cap && !tied ? best : null;
+  }
+
+  static replaceLinks(text, swap) {
+    let out = String(text).replace(LinkGuard.MARKDOWN_LINK, (whole, label, link) => {
+      if (!swap.has(link)) return whole;
+      const to = swap.get(link);
+      return to === null ? `${label} ${LinkGuard.REMOVED}` : `[${label}](${to})`;
+    });
+    out = out.replace(LinkGuard.LINK, (raw) => {
+      const link = LinkGuard.trim(raw);
+      if (!swap.has(link)) return raw;
+      const to = swap.get(link);
+      return (to === null ? LinkGuard.REMOVED : to) + raw.slice(link.length);
+    });
+    return out;
+  }
+
+  /**
+   * Ask this site whether the links to its own pages that the model was not given exist.
+   *
+   * :param text: The answer after repair().
+   * :param known: The set of given links (LinkGuard.given()).
+   * :param origin: This site's origin, such as https://example.com. Other sites are not checked.
+   * :param fetchFn: fetch, or a stand-in in tests.
+   * :return: {text, fixed: [{wrote, given}], removed: [link]}. On any doubt the text is unchanged.
+   */
+  static async verify(text, known, origin, fetchFn = globalThis.fetch) {
+    const unknown = [...new Set(LinkGuard.linksIn(text))].filter((link) => {
+      if (known.has(link)) return false;
+      try { return new URL(link).origin === origin; } catch { return false; }
+    });
+    const fixed = [], removed = [], swap = new Map();
+    if (!unknown.length || typeof fetchFn !== "function") return { text, fixed, removed };
+    await Promise.all(unknown.map(async (link) => {
+      let status = 0;
+      try { status = (await fetchFn(link, { method: "HEAD", credentials: "omit", redirect: "follow", cache: "no-store" })).status; } catch { return; }
+      if (!LinkGuard.BROKEN.includes(status)) return;
+      const to = LinkGuard.nearest(link, known);
+      swap.set(link, to);
+      if (to) fixed.push({ wrote: link, given: to, status }); else removed.push(link);
+    }));
+    return swap.size ? { text: LinkGuard.replaceLinks(text, swap), fixed, removed } : { text, fixed, removed };
+  }
+
+  /**
+   * Makes every final answer from this model client pass through repair(), then verify() for
+   * links to this site's own pages. Trace notes: link_guard, link_guard_checked.
+   */
   static install(LlmClient, extra = []) {
     const proto = LlmClient.prototype;
     if (proto.linkGuarded) return;
@@ -124,6 +188,16 @@ export class LinkGuard {
           if (checked.fixed.length || checked.removed.length) {
             result.content = checked.text;
             this.trace?.note?.("link_guard", { origin: options?.origin, fixed: checked.fixed, removed: checked.removed });
+          }
+          const here = typeof location !== "undefined" ? location.origin : "";
+          if (here && here !== "null") {
+            const known = LinkGuard.given(options?.messages, [JSON.stringify(options?.tools || []), ...extra]);
+            const timeUp = new Promise((resolve) => setTimeout(() => resolve(null), LinkGuard.CHECK_MS));
+            const verified = await Promise.race([LinkGuard.verify(result.content, known, here).catch(() => null), timeUp]);
+            if (verified && (verified.fixed.length || verified.removed.length)) {
+              result.content = verified.text;
+              this.trace?.note?.("link_guard_checked", { origin: options?.origin, fixed: verified.fixed, removed: verified.removed });
+            }
           }
         }
       } catch { /* an answer is never lost to this check */ }

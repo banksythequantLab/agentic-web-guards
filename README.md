@@ -133,7 +133,7 @@ These are samples of 4 to 12 questions, not a benchmark.
 ## Limits
 
 - The guards run only on pages that load them. A site that runs your network in its own page gets the model's wording.
-- The link guard cannot tell whether a correctly copied link is the right one for its sentence. A wrong link equally close to two given links is left alone. The own-site check only looks at the site's own address and adds up to 4 seconds to an answer that has such a link; a link to another site that is wrong but not one or two characters off a given link is removed, not checked.
+- The link guard cannot tell whether a correctly copied link is the right one for its sentence. A wrong link equally close to two given links is left alone. The own-site check only looks at the site's own address and adds up to 4 seconds to an answer that has such a link. It needs a site that answers 404 for a missing page: a Cloudflare Pages site with no `404.html` answers 200 for every address, and then the check changes nothing; a link to another site that is wrong but not one or two characters off a given link is removed, not checked.
 - The relay acts only when exactly one partner answered. Two partner replies are left to the model.
 - Routing in code is as good as your `cue` tests. Write them narrow.
 - Facts-first reads on the first turn of a conversation only. Later turns are left to the model.
